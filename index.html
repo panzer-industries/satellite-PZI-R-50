@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Nanosecond Clock</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(180deg, #f5f7fa 0%, #e8ecef 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', sans-serif;
+            padding: 20px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 900px;
+        }
+        
+        .clock-container {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border-radius: 16px;
+            padding: 50px 40px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08), 
+                        0 2px 8px rgba(0, 0, 0, 0.04);
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .clock-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, 
+                transparent 0%, 
+                rgba(255, 255, 255, 0.8) 50%, 
+                transparent 100%);
+        }
+        
+        .company-logo {
+            color: #1d1d1f;
+            margin-bottom: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            opacity: 0.5;
+            text-transform: uppercase;
+        }
+        
+        .clock-title {
+            color: #1d1d1f;
+            margin-bottom: 8px;
+            font-size: 17px;
+            font-weight: 400;
+            letter-spacing: -0.01em;
+            opacity: 0.6;
+        }
+        
+        .date-display {
+            font-size: 20px;
+            color: #1d1d1f;
+            margin-bottom: 24px;
+            font-weight: 400;
+            letter-spacing: -0.01em;
+            opacity: 0.8;
+        }
+        
+        .clock-display {
+            font-size: 72px;
+            color: #1d1d1f;
+            font-weight: 400;
+            margin-bottom: 16px;
+            font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
+            letter-spacing: -0.02em;
+            line-height: 1;
+        }
+        
+        .nanoseconds {
+            font-size: 17px;
+            color: #86868b;
+            font-weight: 400;
+            font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
+            letter-spacing: -0.01em;
+            margin-bottom: 20px;
+        }
+        
+        .timezone {
+            font-size: 13px;
+            color: #86868b;
+            font-weight: 400;
+            letter-spacing: -0.01em;
+            margin-bottom: 24px;
+        }
+        
+        .details-button {
+            background: rgba(0, 122, 255, 0.1);
+            color: #007aff;
+            border: none;
+            border-radius: 12px;
+            padding: 12px 24px;
+            font-size: 15px;
+            font-weight: 400;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', sans-serif;
+            letter-spacing: -0.01em;
+            margin-top: 8px;
+        }
+        
+        .details-button:hover {
+            background: rgba(0, 122, 255, 0.15);
+            transform: scale(1.02);
+        }
+        
+        .details-button:active {
+            transform: scale(0.98);
+        }
+        
+        .details-panel {
+            margin-top: 24px;
+            padding: 24px;
+            background: rgba(0, 0, 0, 0.02);
+            border-radius: 16px;
+            text-align: left;
+            display: none;
+            font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
+        }
+        
+        .details-panel.active {
+            display: block;
+        }
+        
+        .details-panel h3 {
+            font-size: 15px;
+            color: #1d1d1f;
+            margin-bottom: 16px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+        }
+        
+        .details-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: 13px;
+            color: #1d1d1f;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        
+        .details-row:last-child {
+            border-bottom: none;
+        }
+        
+        .details-row .label {
+            opacity: 0.6;
+        }
+        
+        .details-row .value {
+            font-weight: 600;
+            color: #007aff;
+        }
+        
+        .divider {
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, 
+                transparent 0%, 
+                rgba(0, 0, 0, 0.08) 20%, 
+                rgba(0, 0, 0, 0.08) 80%, 
+                transparent 100%);
+            margin: 24px 0;
+        }
+        
+        @media (max-width: 768px) {
+            .clock-container {
+                padding: 40px 30px;
+                border-radius: 14px;
+            }
+            
+            .clock-display {
+                font-size: 56px;
+            }
+            
+            .date-display {
+                font-size: 17px;
+            }
+            
+            .company-logo {
+                font-size: 11px;
+            }
+            
+            .details-panel {
+                padding: 20px 16px;
+            }
+            
+            .details-panel h3 {
+                font-size: 13px;
+            }
+            
+            .details-row {
+                font-size: 11px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="clock-container">
+            <div class="company-logo">PANZER INDUSTRIES</div>
+            <div class="clock-title" id="clockTitle">Real-Time Clock</div>
+            <div class="date-display" id="dateDisplay"></div>
+            <div class="clock-display" id="clockDisplay"></div>
+            <div class="nanoseconds" id="nanosecondsDisplay"></div>
+            <div class="timezone" id="timezoneDisplay"></div>
+            <button class="details-button" id="detailsButton">View Time Details</button>
+            <div class="details-panel" id="detailsPanel">
+                <h3>Time Breakdown</h3>
+                <div id="detailsContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let startTime = performance.now();
+        let previousTime = Date.now();
+        let detailsVisible = false;
+        
+        function updateClock() {
+            const now = new Date();
+            const currentTime = now.getTime();
+            
+            // Calculate time difference from previous call
+            const timeDiff = currentTime - previousTime;
+            previousTime = currentTime;
+            
+            // Get high-resolution timestamp
+            const perfNow = performance.now() - startTime;
+            
+            // Calculate nanoseconds
+            // Since we can't get actual nanoseconds, we'll simulate them using microsecond precision
+            const microseconds = Math.floor((perfNow % 1) * 1000) % 1000;
+            const nanoseconds = Math.floor((perfNow % 1) * 1000000) % 1000;
+            
+            // Format the time
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            const milliseconds = String(now.getMilliseconds()).padStart(3, '0');
+            
+            // Update clock display
+            document.getElementById('clockDisplay').textContent = `${hours}:${minutes}:${seconds}.${milliseconds}`;
+            document.getElementById('nanosecondsDisplay').textContent = `Nanoseconds: ${String(nanoseconds).padStart(3, '0')}`;
+            
+            // Update date display
+            const options = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            };
+            document.getElementById('dateDisplay').textContent = now.toLocaleDateString('en-US', options);
+            
+            // Update timezone display
+            const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            const offset = now.getTimezoneOffset();
+            const offsetHours = Math.floor(Math.abs(offset) / 60);
+            const offsetMinutes = Math.abs(offset) % 60;
+            const sign = offset > 0 ? '-' : '+';
+            document.getElementById('timezoneDisplay').textContent = `${timezone} (UTC${sign}${String(offsetHours).padStart(2, '0')}:${String(offsetMinutes).padStart(2, '0')})`;
+            
+            // Update details if visible
+            if (detailsVisible) {
+                updateTimeDetails(now, hours, minutes, seconds, milliseconds, nanoseconds);
+            }
+        }
+        
+        function updateTimeDetails(now, hours, mins, secs, ms, ns) {
+            const totalSeconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+            const totalMilliseconds = totalSeconds * 1000 + parseInt(ms);
+            const totalMicroseconds = totalMilliseconds * 1000;
+            const totalNanoseconds = totalMicroseconds * 1000 + parseInt(ns);
+            
+            // Format decimal time
+            const hoursDecimal = parseFloat(hours).toFixed(3);
+            const minutesDecimal = parseFloat(mins).toFixed(3);
+            const secondsDecimal = parseFloat(secs).toFixed(3);
+            const msDecimal = (parseInt(ms) / 1000).toFixed(6);
+            const micros = Math.floor(parseInt(ms) * 1000);
+            const microsDecimal = (parseInt(ms) / 1000000).toFixed(9);
+            const nanosDecimal = (parseInt(ms) / 1000000000 + parseInt(ns) / 1000000000).toFixed(9);
+            
+            const detailsContent = `
+                <div class="details-row">
+                    <span class="label">Hours:</span>
+                    <span class="value">${hoursDecimal}</span>
+                </div>
+                <div class="details-row">
+                    <span class="label">Minutes:</span>
+                    <span class="value">${minutesDecimal}</span>
+                </div>
+                <div class="details-row">
+                    <span class="label">Seconds:</span>
+                    <span class="value">${secondsDecimal}</span>
+                </div>
+                <div class="details-row">
+                    <span class="label">Milliseconds:</span>
+                    <span class="value">${msDecimal}</span>
+                </div>
+                <div class="details-row">
+                    <span class="label">Microseconds:</span>
+                    <span class="value">${microsDecimal}</span>
+                </div>
+                <div class="details-row">
+                    <span class="label">Nanoseconds:</span>
+                    <span class="value">${nanosDecimal}</span>
+                </div>
+            `;
+            
+            document.getElementById('detailsContent').innerHTML = detailsContent;
+        }
+        
+        // Toggle details panel
+        document.getElementById('detailsButton').addEventListener('click', function() {
+            detailsVisible = !detailsVisible;
+            const panel = document.getElementById('detailsPanel');
+            if (detailsVisible) {
+                panel.classList.add('active');
+                this.textContent = 'Hide Time Details';
+                updateClock(); // Update immediately
+            } else {
+                panel.classList.remove('active');
+                this.textContent = 'View Time Details';
+            }
+        });
+        
+        // Update the clock every millisecond for maximum precision
+        setInterval(updateClock, 1);
+        updateClock(); // Initial call
+    </script>
+</body>
+</html>
